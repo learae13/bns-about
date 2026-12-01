@@ -71,6 +71,23 @@
 .cfg__btn:disabled { opacity: .3; cursor: not-allowed !important; }
 .cfg__btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
+.cfg__check { display: flex; align-items: center; gap: 8px; margin-top: -4px; }
+.cfg__check[hidden] { display: none; }
+.cfg__check input {
+  -webkit-appearance: none; appearance: none;
+  flex: none; width: 14px; height: 14px; margin: 0;
+  border: 1.5px solid #fff; border-radius: 3px; background: transparent;
+  display: grid; place-content: center;
+}
+.cfg__check input::after {
+  content: ""; width: 8px; height: 5px; margin-top: -2px;
+  border: solid #120e10; border-width: 0 0 2px 2px; transform: rotate(-45deg);
+  opacity: 0;
+}
+.cfg__check input:checked { background: #fff; }
+.cfg__check input:checked::after { opacity: 1; }
+.cfg__check input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.cfg__check, .cfg__check * { cursor: pointer !important; }
 .cfg__row-head { display: flex; align-items: center; justify-content: space-between; }
 .cfg__reset { border: 0; background: none; color: inherit; font: inherit; font-size: 10px; opacity: .6; padding: 0; text-decoration: underline; }
 .cfg__reset:hover { opacity: 1; }

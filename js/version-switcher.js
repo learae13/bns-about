@@ -4,6 +4,10 @@
      old version's listeners) and mounts the chosen version into it.
    - B sort labels (Text / Pills): sets html[data-cob-labels]; class-of-b.css restyles the
      sort controls from that, so switching needs no remount.
+   - B pills inline (checkbox, Pills only): sets html[data-cob-pills-inline], which moves the
+     pills up to the right of the title.
+   - B space between title and filters (slider, stacked Pills only): sets html
+     --cob-pills-gap in rem. Untouched = the CSS defaults (4.8rem; 3.2rem on phones).
    - B text filter position (slider, Text labels only): sets html --cob-sort-drop.
      0 = level with the top of the title, 1 = default (on the title's baseline), up to 12.
    The current version is also set on html[data-class-of] (B uses it to hide the Leadership
@@ -25,6 +29,9 @@
   const STORE_LABELS = 'bns-class-of-b-labels-2';
   const STORE_OPEN = 'bns-class-of-config-open';
   const STORE_POS = 'bns-class-of-config-pos';
+  const STORE_INLINE = 'bns-class-of-b-pills-inline';
+  const STORE_GAP = 'bns-class-of-b-pills-gap';
+  const GAP_DEFAULT = 4.8, GAP_MAX = 20;
   const STORE_DROP = 'bns-class-of-b-drop-2'; // -2: earlier saved positions are ignored once
   const DROP_DEFAULT = 1, DROP_MAX = 12;
   let section = document.querySelector('[data-class-of]');
@@ -40,6 +47,9 @@
   let current = [params.get('v'), store.get(STORE), DEFAULT_VERSION].map(migrate).find(v => v && versions[v]);
   let labels = [params.get('labels'), store.get(STORE_LABELS), DEFAULT_LABELS].find(v => LABELS.some(l => l.key === v));
   let isOpen = store.get(STORE_OPEN) !== '0';
+  let inline = [params.get('inline'), store.get(STORE_INLINE), '0'].find(v => v === '0' || v === '1') === '1';
+  const toGap = v => (v === null || v === '' || isNaN(+v) ? null : Math.min(GAP_MAX, Math.max(0, +v)));
+  let gap = [toGap(params.get('gap')), toGap(store.get(STORE_GAP)), GAP_DEFAULT].find(v => v !== null);
   const toDrop = v => (v === null || v === '' || isNaN(+v) ? null : Math.min(DROP_MAX, Math.max(0, +v)));
   let drop = [toDrop(params.get('drop')), toDrop(store.get(STORE_DROP)), DROP_DEFAULT].find(v => v !== null);
 
@@ -70,6 +80,17 @@
           ${LABELS.map(l => `<button type="button" class="cfg__btn cfg__btn--wide" data-labels="${l.key}">${l.label}</button>`).join('')}
         </div>
       </div>
+      <label class="cfg__check cfg__row--inline">
+        <input type="checkbox" id="cfg-inline">
+        <span>Pills inline with header</span>
+      </label>
+      <div class="cfg__row cfg__row--gap">
+        <div class="cfg__row-head">
+          <label class="cfg__label" for="cfg-gap">B · Space above filters</label>
+          <button type="button" class="cfg__reset" data-reset="gap" title="Back to default">Reset</button>
+        </div>
+        <input type="range" class="cfg__range" id="cfg-gap" min="0" max="${GAP_MAX}" step="0.1">
+      </div>
       <div class="cfg__row cfg__row--drop">
         <div class="cfg__row-head">
           <label class="cfg__label" for="cfg-drop">B · Text filter position</label>
@@ -86,6 +107,10 @@
   const toggle = ui.querySelector('.cfg__toggle');
   const bRow = ui.querySelector('.cfg__row--b');
   const dropRow = ui.querySelector('.cfg__row--drop');
+  const inlineRow = ui.querySelector('.cfg__row--inline');
+  const gapRow = ui.querySelector('.cfg__row--gap');
+  const gapInput = ui.querySelector('#cfg-gap');
+  const inlineInput = ui.querySelector('#cfg-inline');
   const dropInput = ui.querySelector('#cfg-drop');
 
   // ---------- drag to move (header); a click without movement still collapses ----------
@@ -140,13 +165,39 @@
     select(b.dataset.v, true);
   }));
   lButtons.forEach(b => b.addEventListener('click', () => setLabels(b.dataset.labels)));
+  inlineInput.addEventListener('change', () => setInline(inlineInput.checked));
   dropInput.addEventListener('input', () => setDrop(+dropInput.value));
-  ui.querySelector('.cfg__reset').addEventListener('click', () => setDrop(DROP_DEFAULT));
+  ui.querySelector('.cfg__row--drop .cfg__reset').addEventListener('click', () => setDrop(DROP_DEFAULT));
+  gapInput.addEventListener('input', () => setGap(+gapInput.value));
+  ui.querySelector('[data-reset="gap"]').addEventListener('click', () => setGap(GAP_DEFAULT));
 
   // the slider only does something for B with text labels
   function syncRows() {
     bRow.hidden = current !== 'b';
     dropRow.hidden = current !== 'b' || labels !== 'text';
+    inlineRow.hidden = current !== 'b' || labels !== 'pills';
+    gapRow.hidden = current !== 'b' || labels !== 'pills' || inline;
+  }
+
+  function setGap(v) {
+    gap = Math.round(v * 10) / 10;
+    gapInput.value = gap;
+    document.documentElement.style.setProperty('--cob-pills-gap', `${gap}rem`);
+    // default = the CSS values untouched (which also differ on phones)
+    if (gap === GAP_DEFAULT) delete document.documentElement.dataset.cobPillsGap;
+    else document.documentElement.dataset.cobPillsGap = '';
+    store.set(STORE_GAP, String(gap));
+    updateUrl();
+  }
+
+  function setInline(on) {
+    inline = on;
+    inlineInput.checked = on;
+    if (on) document.documentElement.dataset.cobPillsInline = '';
+    else delete document.documentElement.dataset.cobPillsInline;
+    store.set(STORE_INLINE, on ? '1' : '0');
+    syncRows();
+    updateUrl();
   }
 
   function setDrop(v) {
@@ -174,6 +225,10 @@
     else url.searchParams.delete('labels');
     if (current === 'b' && labels === 'text' && drop !== DROP_DEFAULT) url.searchParams.set('drop', drop);
     else url.searchParams.delete('drop');
+    if (current === 'b' && labels === 'pills' && inline) url.searchParams.set('inline', '1');
+    else url.searchParams.delete('inline');
+    if (current === 'b' && labels === 'pills' && !inline && gap !== GAP_DEFAULT) url.searchParams.set('gap', gap);
+    else url.searchParams.delete('gap');
     history.replaceState(null, '', url);
   }
 
@@ -217,6 +272,8 @@
   const pos = savedPos();
   if (pos) place(pos.x, pos.y);
   setDrop(drop);
+  setGap(gap);
+  setInline(inline);
   setLabels(labels);
   select(current, false);
 })();

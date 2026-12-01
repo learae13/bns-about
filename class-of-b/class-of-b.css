@@ -255,7 +255,10 @@ html[data-class-of="b"] .about_leadership_root__HE8TQ { display: none; }
    Sort controls as pill tags (config panel: "Pills") — same build as the
    Brand News filters: label above, outlined pills, the active one filled
    ========================================================================= */
-html[data-cob-labels="pills"] .cob__head-row { flex-direction: column; align-items: flex-start; gap: 3.2rem; }
+html[data-cob-labels="pills"] .cob__head-row { flex-direction: column; align-items: flex-start; gap: 4.8rem; }   /* title → FILTERS (stacked) */
+/* config panel slider (stacked only): once moved, html[data-cob-pills-gap] + --cob-pills-gap
+   set this gap at every screen size; untouched, the defaults here apply (4.8rem, 3.2rem on phones) */
+html[data-cob-labels="pills"][data-cob-pills-gap]:not([data-cob-pills-inline]) .cob__head-row { gap: var(--cob-pills-gap) !important; }
 /* label: the News page's "Filter results" (typo-caps + spacer-s) */
 html[data-cob-labels="pills"] .cob__sorts-label {
   display: block;
@@ -296,6 +299,20 @@ html[data-cob-labels="pills"] .cob__sort:focus-visible { outline-color: var(--co
 html[data-cob-labels="pills"] .cob__list { margin-top: 4.8rem; }
 @media (min-width: 1024px) { html[data-cob-labels="pills"] .cob__list { margin-top: 6.4rem; } }
 
+/* pills inline (config panel checkbox, html[data-cob-pills-inline]): FILTERS label + pills
+   move up to the right of "Class of 2026", stacked as on the News page (label above pills).
+   The label's cap height lines up with the top of the title's caps. Phones keep the stacked
+   layout. --cob-filters-align: title padding + title cap position − label cap position. */
+@media (min-width: 768px) {
+  .cob { --cob-filters-align: 1.92rem; }
+  html[data-cob-labels="pills"][data-cob-pills-inline] .cob__head-row {
+    flex-direction: row; justify-content: space-between; align-items: flex-start; gap: 2.4rem;
+  }
+  html[data-cob-labels="pills"][data-cob-pills-inline] .cob__sortbar { margin-top: var(--cob-filters-align); }
+}
+@media (min-width: 1024px) { .cob { --cob-filters-align: 2.262rem; } }
+@media (min-width: 1440px) { .cob { --cob-filters-align: 2.239rem; } }
+
 /* =========================================================================
    Mobile: one clean column. Name and title on their own lines (like /contact),
    card type on the site's mobile scale (names and body both 1.8rem)
@@ -314,5 +331,5 @@ html[data-cob-labels="pills"] .cob__list { margin-top: 4.8rem; }
   .cob__head-row { flex-direction: column; align-items: flex-start; gap: 2.4rem; }
   .cob__sorts { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .4rem 2rem; }
   .cob__sort { text-align: left; }
-  html[data-cob-labels="pills"] .cob__head-row { gap: 2.4rem; }
+  html[data-cob-labels="pills"] .cob__head-row { gap: 3.2rem; }
 }
