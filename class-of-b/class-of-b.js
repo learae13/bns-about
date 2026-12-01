@@ -72,8 +72,8 @@
         <div class="cob__head-row">
           <h2 class="section_head_title__TyGM4 cob__title">${data.headline}</h2>
           <div class="cob__sortbar">
-          <p class="cob__sorts-label">Sort by</p>
-          <div class="cob__sorts" role="tablist" aria-label="Sort the roster">
+          <p class="cob__sorts-label">Filters</p>
+          <div class="cob__sorts" role="tablist" aria-label="Filters">
             ${SORTS.map(s => `<button type="button" role="tab" class="cob__sort typo-p3" data-sort="${s.key}">${s.label}</button>`).join('')}
           </div>
           </div>
