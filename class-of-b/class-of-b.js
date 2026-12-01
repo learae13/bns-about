@@ -9,8 +9,12 @@
      One card is open at a time.
    Data: class-of/people.js (`departments`, `studio`, `leadership`). Departments are the
    official ones; a person with two appears under both. Executives (empty `departments`)
-   are shown in the Leadership section above, so they're left out here. Bios come from
-   the Leadership section's text when the person appears there; others get a placeholder.
+   are grouped as "Leadership". Remote people are listed under New York.
+   While B is shown, the page's Leadership section is hidden (B replaces it; see the
+   html[data-class-of="b"] rule in class-of-b.css). Bios and links are still read from its
+   (hidden) cards; people without one get a placeholder.
+   Sort controls come in two looks, set from the config panel (html[data-cob-labels]):
+   underlined text labels, or pill tags like the Brand News filters.
 */
 (window.CLASS_OF_VERSIONS = window.CLASS_OF_VERSIONS || {}).b = {
   label: 'Sortable roster',
@@ -23,9 +27,11 @@
     const DUR = 400;
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // official departments, in BNS order
-    const DEPT_ORDER = ['Brand & Strategy', 'Creative & Design', 'Motion & Content', 'Creative Tech',
+    const DEPT_ORDER = ['Leadership', 'Brand & Strategy', 'Creative & Design', 'Motion & Content', 'Creative Tech',
       'Project Management', 'Marketing & Partnerships', 'Operations'];
-    const STUDIO_ORDER = ['Los Angeles', 'New York', 'London', 'Remote'];
+    const STUDIO_ORDER = ['Los Angeles', 'New York', 'London'];
+    // no separate "Remote" group: remote people sit with the New York studio
+    const studioOf = p => (!p.studio || p.studio === 'Remote' ? 'New York' : p.studio);
     const SORTS = [
       { key: 'alpha', label: 'Alphabetical' },
       { key: 'dept', label: 'Department' },
@@ -50,11 +56,12 @@
     // Same arrow as the live site's arrow links
     const ARROW = '<svg viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M24.1404 13H.975471M12.4056 1.29786 24.075 12.9672 12.4056 24.6366" stroke="currentColor" stroke-width="2"/></svg>';
 
-    // executives (no department) already have cards in the Leadership section above
+    // everyone, executives included (the Leadership section is hidden while B is shown)
     const people = [...data.people]
-      .filter(p => p.name && p.role && !(Array.isArray(p.departments) && p.departments.length === 0))
+      .filter(p => p.name && p.role)
       .sort((a, b) => a.name.localeCompare(b.name));
-    const deptsOf = p => (p.departments && p.departments.length ? p.departments : ['Other']);
+    // executives have no department of their own
+    const deptsOf = p => (p.departments && p.departments.length ? p.departments : ['Leadership']);
     let uid = 0; // a person can be listed twice (two departments), so card ids get a counter
 
     // ---------- markup ----------
@@ -64,8 +71,11 @@
         <div class="section_head_line__TwGZz"></div>
         <div class="cob__head-row">
           <h2 class="section_head_title__TyGM4 cob__title">${data.headline}</h2>
+          <div class="cob__sortbar">
+          <p class="cob__sorts-label">Sort by</p>
           <div class="cob__sorts" role="tablist" aria-label="Sort the roster">
             ${SORTS.map(s => `<button type="button" role="tab" class="cob__sort typo-p3" data-sort="${s.key}">${s.label}</button>`).join('')}
+          </div>
           </div>
         </div>
       </div>
@@ -97,7 +107,7 @@
       };
       if (key === 'alpha') return by(p => p.name[0].toUpperCase());
       if (key === 'dept') return by(deptsOf, DEPT_ORDER);
-      if (key === 'studio') return by(p => p.studio || 'Other', STUDIO_ORDER);
+      if (key === 'studio') return by(studioOf, STUDIO_ORDER);
       const leaders = people.filter(p => p.leadership)
         .sort((a, b) => (leaderOrder.indexOf(a.name) + 1 || 99) - (leaderOrder.indexOf(b.name) + 1 || 99));
       return [{ title: 'Leadership', people: leaders }];
@@ -146,7 +156,8 @@
     function renderGroup(g) {
       const el = document.createElement('div');
       el.className = 'cob__group';
-      el.innerHTML = `<h3 class="cob__group-title typo-h3">${g.title}</h3><ul class="cob__people"></ul>`;
+      // group label: same size and weight as the names, told apart by colour (as on /contact)
+      el.innerHTML = `<h3 class="cob__group-title typo-p2">${g.title}</h3><ul class="cob__people"></ul>`;
       const ul = el.querySelector('ul');
       g.people.forEach(p => ul.append(renderPerson(p)));
       return el;
@@ -160,7 +171,7 @@
       // links: optional `links: [{label, href}]` in people.js, else the person's Leadership card links
       const links = p.links || leaderLinks.get(p.name) || [];
       li.innerHTML = `
-        <button type="button" class="cob__line typo-p2" aria-expanded="false" aria-controls="${id}">${esc(p.name)}, ${esc(p.role)}</button>
+        <button type="button" class="cob__line typo-p2" aria-expanded="false" aria-controls="${id}"><span class="cob__line-name">${esc(p.name)}</span><span class="cob__line-sep">, </span><span class="cob__line-role">${esc(p.role)}</span></button>
         <div class="cob__card" id="${id}" role="region" aria-label="${esc(p.name)}">
           <button type="button" class="cob__close" aria-label="Close ${esc(p.name)}">
             <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 2l28 28M30 2L2 30" stroke="currentColor" stroke-width="2" fill="none"/></svg>
@@ -175,7 +186,7 @@
                 </p>
                 <dl class="cob__meta">
                   <div><dt>Department</dt><dd>${esc(deptsOf(p).join(', '))}</dd></div>
-                  <div><dt>Location</dt><dd>${esc(p.studio || '—')}</dd></div>
+                  <div><dt>Location</dt><dd>${esc(studioOf(p))}</dd></div>
                 </dl>
                 ${links.length ? `
                 <div class="cob__links">

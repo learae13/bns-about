@@ -25,20 +25,23 @@ Type: Neue Haas Grotesk Display Pro loads from the copy installed on this Mac
     assets/img            grey placeholders, one per original image, same size
     assets/fonts          drop licensed Neue Haas files here (see README)
 
-## Versions (A/B/C/D switcher)
-A pill in the top-right corner switches the Class Of section between versions.
-The choice is kept in the URL, so `?v=b` links straight to B.
+## Versions A/B/C (config panel)
+A config panel in the top-right corner (bottom-right on phones; collapsible) switches the
+Class Of section between versions, and for B toggles the sort controls between underlined
+text labels and pill tags (Brand News filter style). Choices are kept in the URL, so
+`?v=b&labels=pills` links straight to that setup.
 
     class-of/      A: current live design (hover portraits)
     class-of-b/    B: sortable roster (Alphabetical / Department / Studio / Leadership);
-                      clicking a name opens a profile card with the Leadership card motion
-    class-of-c/    C: department picture cards (head-count + department on each). Clicking one
-                      opens a full-screen sheet of that department's people as masked portraits;
-                      ← → step through departments. Card pictures: DEPT_IMAGES in class-of-c.js
-    class-of-d/    D: same cards and sheet as C, laid out as an irregular mosaic where each
-                      tile's area is proportional to the department's head-count (treemap).
-                      Uses C's shared code (window.CLASS_OF_DEPTS), so C must load first.
-    js/version-switcher.js, css/version-switcher.css   the switcher itself
+                      clicking a name opens a profile card with the Leadership card motion.
+                      Replaces the page's Leadership section (hidden while B is shown);
+                      executives are grouped as "Leadership", Remote people under New York
+    class-of-c/    C: department mosaic. One picture tile per department, each tile's area
+                      proportional to the department's head-count (treemap). Clicking one opens
+                      a full-screen sheet of that department's people as masked portraits;
+                      ← → step through departments. Tile pictures: DEPT_IMAGES in class-of-c.js.
+                      (Formerly D; the old C card grid was removed. ?v=d links open C.)
+    js/version-switcher.js, css/version-switcher.css   the config panel
 
 ## Notes
 - Type falls back to Helvetica Neue (Mac/iOS) or Inter Tight (elsewhere).

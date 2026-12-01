@@ -45,6 +45,7 @@
   gap: 2.4rem;
 }
 .cob__title { margin: 0; }
+.cob__sorts-label { display: none; }
 
 .cob__sorts {
   display: flex;
@@ -75,7 +76,9 @@
 @media (min-width: 768px) { .cob__col { grid-column: span 6 / span 6; } }
 
 .cob__group { margin-bottom: 4.8rem; }
-.cob__group-title { color: var(--cob-accent); margin: 0; }
+/* group label (department, studio, letter): same size and weight as the names below it,
+   only the colour changes — the type logic of brandnewschool.com/contact */
+.cob__group-title { color: var(--cob-accent); margin: 0 0 1.2rem; font-weight: 400; }
 .cob__people { list-style: none; margin: 0; padding: 0; }
 .cob__person { display: flow-root; }   /* keep the card's margins inside the row, so its measured height is exact */
 
@@ -167,7 +170,7 @@
 .cob__card.is-revealed .cob__details { opacity: 1; transform: none; }
 
 /* "Additional information" links (styled like the live Leadership cards) */
-.cob__links { margin-top: 2.4rem; color: var(--color-merlot); }
+.cob__links { margin-top: 2.4rem; color: var(--color-orange); }
 .cob__links-title {
   margin: 0 0 .8rem;
   font-size: var(--cob-label);
@@ -180,14 +183,15 @@
   display: inline-flex;
   align-items: center;
   gap: .8rem;
-  color: var(--color-orange);
+  color: var(--color-merlot);
   font-size: var(--cob-text);            /* same as the bio, department and location */
   line-height: var(--cob-text-leading);
   text-decoration: none;
 }
 .cob__link svg { width: .75em; height: .75em; opacity: 0; transform: translateX(-.4rem); transition: opacity .2s, transform .2s; }
 .cob__link:hover svg, .cob__link:focus-visible svg { opacity: 1; transform: none; }
-.cob__link:focus-visible { outline: 2px solid var(--color-orange); outline-offset: 2px; }
+.cob__link:hover { color: var(--color-orange); }
+.cob__link:focus-visible { outline: 2px solid var(--color-merlot); outline-offset: 2px; }
 
 .cob__bio {
   padding-right: 4.8rem;            /* clear of the close button */
@@ -218,4 +222,69 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cob__line, .cob__portrait, .cob__details, .cob__link svg, .cob__bio, .cob__sort { transition: none; }
+}
+
+/* =========================================================================
+   Page-level: B replaces the Leadership section (everyone, with bios, is in the roster)
+   ========================================================================= */
+html[data-class-of="b"] .fade-in_root__3QNrq:has(> .about_leadership_root__HE8TQ),
+html[data-class-of="b"] .about_leadership_root__HE8TQ { display: none; }
+
+/* =========================================================================
+   Sort controls as pill tags (config panel: "Pills") — same build as the
+   Brand News filters: label above, outlined pills, the active one filled
+   ========================================================================= */
+html[data-cob-labels="pills"] .cob__head-row { flex-direction: column; align-items: flex-start; gap: 3.2rem; }
+html[data-cob-labels="pills"] .cob__sorts-label {
+  display: block;
+  margin: 0 0 1.2rem;
+  color: var(--color-merlot);
+  font-size: 1.4rem;
+  line-height: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  text-transform: uppercase;
+}
+html[data-cob-labels="pills"] .cob__sorts { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .8rem 1.2rem; }
+html[data-cob-labels="pills"] .cob__sort {
+  padding: .6rem 1.8rem .7rem;
+  border: 2px solid var(--color-merlot);
+  border-radius: 999px;
+  color: var(--color-merlot);
+  text-decoration: none;
+  text-align: center;
+  white-space: nowrap;
+  transition: background-color .2s ease, color .2s ease;
+}
+html[data-cob-labels="pills"] .cob__sort:hover { background: rgba(99, 3, 49, .1); }
+html[data-cob-labels="pills"] .cob__sort.is-active { background: var(--color-merlot); color: var(--color-white); }
+html[data-cob-labels="pills"] .cob__sort:focus-visible { outline-color: var(--color-merlot); outline-offset: 3px; }
+html[data-cob-labels="pills"] .cob__list { margin-top: 4.8rem; }
+@media (min-width: 1024px) { html[data-cob-labels="pills"] .cob__list { margin-top: 6.4rem; } }
+@media (min-width: 1440px) {
+  html[data-cob-labels="pills"] .cob__sorts-label { font-size: 1.8rem; line-height: 2rem; }
+  html[data-cob-labels="pills"] .cob__sort { padding: .8rem 2.4rem .9rem; }
+}
+
+/* =========================================================================
+   Mobile: one clean column. Name and title on their own lines (like /contact),
+   card type on the site's mobile scale (names and body both 1.8rem)
+   ========================================================================= */
+@media (max-width: 767px) {
+  .cob { --cob-pad: 2.4rem; --cob-role-size: 1.8rem; --cob-role-leading: 2.4rem;
+         --cob-text: 1.8rem; --cob-text-leading: 2.4rem; --cob-label: 1.4rem; }
+  .cob__line-sep { display: none; }
+  .cob__line-name, .cob__line-role { display: block; }
+  .cob__person + .cob__person { margin-top: 1.2rem; }
+  .cob__group { margin-bottom: 4rem; }
+  .cob__list { margin-top: 4.8rem; }
+  .cob__card-head { margin-bottom: 1.6rem; }
+  .cob__close { width: 2.4rem; height: 2.4rem; }
+  /* text labels: stack under the title on narrow screens too */
+  .cob__head-row { flex-direction: column; align-items: flex-start; gap: 2.4rem; }
+  .cob__sorts { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .4rem 2rem; }
+  .cob__sort { text-align: left; }
+  html[data-cob-labels="pills"] .cob__head-row { gap: 2.4rem; }
+  html[data-cob-labels="pills"] .cob__sorts { gap: .8rem; }
+  html[data-cob-labels="pills"] .cob__sort { padding: .4rem 1.4rem .5rem; }
 }
