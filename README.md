@@ -30,6 +30,7 @@ A config panel in the top-right corner (bottom-right on phones; collapsible) swi
 Class Of section between versions, and for B toggles the sort controls between underlined
 text labels and pill tags (Brand News filter style). Choices are kept in the URL, so
 `?v=b&labels=pills` links straight to that setup.
+Default (no link, nothing saved): B with pills — DEFAULT_VERSION / DEFAULT_LABELS in js/version-switcher.js.
 
     class-of/      A: current live design (hover portraits)
     class-of-b/    B: sortable roster (Alphabetical / Department / Studio / Leadership);

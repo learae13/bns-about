@@ -15,8 +15,12 @@
   const versions = window.CLASS_OF_VERSIONS || {};
   const KEYS = ['a', 'b', 'c'];
   const LABELS = [{ key: 'text', label: 'Text' }, { key: 'pills', label: 'Pills' }];
-  const STORE = 'bns-class-of-version';
-  const STORE_LABELS = 'bns-class-of-b-labels';
+  // what a first visit shows: B with pill labels
+  const DEFAULT_VERSION = 'b';
+  const DEFAULT_LABELS = 'pills';
+  // storage keys end in -2 so choices saved before B-with-pills became the default are ignored once
+  const STORE = 'bns-class-of-version-2';
+  const STORE_LABELS = 'bns-class-of-b-labels-2';
   const STORE_OPEN = 'bns-class-of-config-open';
   const STORE_POS = 'bns-class-of-config-pos';
   let section = document.querySelector('[data-class-of]');
@@ -29,8 +33,8 @@
   const params = new URLSearchParams(location.search);
   // old links / saved choice: D (the mosaic) is now C
   const migrate = v => (v === 'd' ? 'c' : v);
-  let current = [params.get('v'), store.get(STORE), 'a'].map(migrate).find(v => v && versions[v]);
-  let labels = [params.get('labels'), store.get(STORE_LABELS), 'text'].find(v => LABELS.some(l => l.key === v));
+  let current = [params.get('v'), store.get(STORE), DEFAULT_VERSION].map(migrate).find(v => v && versions[v]);
+  let labels = [params.get('labels'), store.get(STORE_LABELS), DEFAULT_LABELS].find(v => LABELS.some(l => l.key === v));
   let isOpen = store.get(STORE_OPEN) !== '0';
 
   // ---------- UI ----------
