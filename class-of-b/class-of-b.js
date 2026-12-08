@@ -144,17 +144,18 @@
     }
 
     // Phones: a two-column grid instead of the treemap (a treemap this narrow makes slivers).
-    // Every department is a short half-width tile; an odd one out spans the row.
+    // Near-square tiles so the photos show people; the count sits above the name, as on desktop.
+    // With an odd number of departments the biggest spans the top row as a wider tile.
     function bento(W) {
-      const colW = (W - gap) / 2;
-      const rowH = Math.round(2 * inset + 2 * labelPx * LABEL_LEADING + 6); // a two-line label beside its count
+      const colW = Math.floor((W - gap) / 2);
+      const tileH = Math.round(colW * .95), heroH = Math.round(W * .5);
+      const order = [...biggestFirst];
       const out = [];
       let y = 0;
-      for (let k = 0; k < biggestFirst.length; k += 2) {
-        const pair = biggestFirst.slice(k, k + 2);
-        if (pair.length === 1) out.push({ i: pair[0], x: 0, y, w: W, h: rowH });
-        else pair.forEach((i, n) => out.push({ i, x: Math.round(n * (colW + gap)), y, w: Math.floor(colW), h: rowH }));
-        y += rowH + gap;
+      if (order.length % 2) { out.push({ i: order.shift(), x: 0, y, w: W, h: heroH }); y += heroH + gap; }
+      for (let k = 0; k < order.length; k += 2) {
+        order.slice(k, k + 2).forEach((i, n) => out.push({ i, x: n ? W - colW : 0, y, w: colW, h: tileH }));
+        y += tileH + gap;
       }
       return { rects: out, bottom: y - gap };
     }
@@ -173,15 +174,14 @@
     }
 
     // Place the tiles and size their text, worked out from each tile's final size (tiles animate
-    // there). Every tile gets the same label size (the one the tightest tile needs). Chips (phones):
-    // count and label on one line, same size; otherwise the count sits above the label.
-    function place(rects, chip) {
+    // there). Every tile gets the same label size (the one the tightest tile needs); the count
+    // sits above the label.
+    function place(rects) {
       const s = Math.min(...rects.map(r => labelScale(r.i, r.w, r.h)));
       rects.forEach(r => {
         const cell = cells[r.i];
         Object.assign(cell.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
-        const count = chip ? Math.round(labelPx * s) : Math.max(Math.round(labelPx * s * 1.4), countFor(r.i, r.w, r.h));
-        cell.classList.toggle('is-compact', chip);
+        const count = Math.max(Math.round(labelPx * s * 1.4), countFor(r.i, r.w, r.h));
         cell.style.setProperty('--cod-label-scale', s.toFixed(3));
         cell.style.setProperty('--cod-count', `${count}px`);
       });
@@ -193,11 +193,11 @@
       measureNeeds();
       if (narrow()) {
         const g = bento(W);
-        place(g.rects, true);
+        place(g.rects);
         mosaic.style.height = `${g.bottom}px`;
       } else {
         const H = Math.round(W * shapeFor(document.documentElement.clientWidth));
-        place(pack(W, H), false);
+        place(pack(W, H));
         mosaic.style.height = `${H}px`;
       }
       cells.forEach((c, i) => {

@@ -112,11 +112,6 @@
   hyphens: auto;                         /* a long word in a narrow tile breaks instead of clipping */
 }
 
-/* chip (phones): count and label on one line, same size; the label wraps beside the count */
-.cod__cell.is-compact .coc__card-text { flex-direction: row; align-items: baseline; column-gap: .5em; }
-.cod__cell.is-compact .coc__count { flex: none; line-height: 1.2; letter-spacing: -.02em; }
-.cod__cell.is-compact .coc__dept { margin-top: 0; min-width: 0; text-wrap: pretty; }
-
 /* tiles settle into place when the layout changes size */
 .cod__cell { transition: left .5s var(--coc-ease), top .5s var(--coc-ease), width .5s var(--coc-ease), height .5s var(--coc-ease); }
 
