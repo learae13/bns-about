@@ -241,19 +241,18 @@
 }
 
 /* "Bio below" card layout (config panel: html[data-cob-card="below"]): image with the name,
-   title, department, location and links to its right; the bio runs under both */
-html[data-cob-card="below"] .cob__card-body { display: block; }
-html[data-cob-card="below"] .cob__side {
-  display: grid;
-  grid-template-columns: min(var(--cob-portrait), var(--cob-portrait-max)) 1fr;
-  column-gap: var(--cob-pad);
-  align-items: start;
-}
-html[data-cob-card="below"] .cob__details { margin-top: 0; padding-right: 4.8rem; }   /* clear of the close button */
-html[data-cob-card="below"] .cob__bio { margin-top: 3.2rem; padding-right: 0; }
-@media (max-width: 767px) {
-  html[data-cob-card="below"] .cob__side { grid-template-columns: 40% 1fr; }
-  html[data-cob-card="below"] .cob__portrait { width: auto; }
+   title, department, location and links to its right; the bio runs under both. Tablet and up
+   only: phones always stack image, details, bio (see "narrow" above). */
+@media (min-width: 768px) {
+  html[data-cob-card="below"] .cob__card-body { display: block; }
+  html[data-cob-card="below"] .cob__side {
+    display: grid;
+    grid-template-columns: min(var(--cob-portrait), var(--cob-portrait-max)) 1fr;
+    column-gap: var(--cob-pad);
+    align-items: start;
+  }
+  html[data-cob-card="below"] .cob__details { margin-top: 0; padding-right: 4.8rem; }   /* clear of the close button */
+  html[data-cob-card="below"] .cob__bio { margin-top: 3.2rem; padding-right: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
