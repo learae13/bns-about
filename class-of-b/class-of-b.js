@@ -1,272 +1,308 @@
-/* Class Of — version B: sortable roster with expanding profile cards.
-   Based on the "Team" mockups (Alphabetical / Department / Studio / Leadership).
-   - roster lines ("Name, Title") use typo-p2, the style of names and titles on
-     brandnewschool.com/contact, so they stay on one line
-   - sort tabs regroup the roster; groups are balanced into two columns (one on mobile)
-   - clicking a name opens it in place as a white card: the card grows (.4s,
-     cubic-bezier(.25,1,.5,1)), the image fades in, then name, title, department,
-     location and links rise in beneath it, with the bio fading in beside them.
-     One card is open at a time.
-   Data: class-of/people.js (`departments`, `studio`, `leadership`). Departments are the
-   official ones; a person with two appears under both. Executives (empty `departments`)
-   are grouped as "Leadership". Remote people are listed under New York.
-   While B is shown, the page's Leadership section is hidden (B replaces it; see the
-   html[data-class-of="b"] rule in class-of-b.css). Bios and links are still read from its
-   (hidden) cards; people without one get a placeholder.
-   Sort controls come in two looks, set from the config panel (html[data-cob-labels]):
-   underlined text labels, or pill tags like the Brand News filters.
+/* Class Of — version B: department mosaic over the roster.
+   - one borderless picture tile per official department; each tile's AREA follows its
+     head-count (a "squarified treemap"), with a floor (MIN_SIZE) so a small department is
+     still a readable tile. On phones the tiles sit in a two-column grid instead.
+   - on each tile: the head-count and the department name
+   - clicking a tile filters version A's roster below the mosaic to that department; clicking
+     it again (or Esc) shows everyone. Names open A's profile card in place.
+   Data: class-of-a/people.js, grouped into departments by window.CLASS_OF_CARD (class-of-a.js),
+   which also builds the roster lines and the card. Each tile shows one member's staff photo
+   from brandnewschool.com (DEPT_IMAGES below), resized by the site's image service.
 */
 (window.CLASS_OF_VERSIONS = window.CLASS_OF_VERSIONS || {}).b = {
-  label: 'Sortable roster',
+  label: 'Department mosaic',
   mount(mount) {
     const data = window.CLASS_OF;
-    if (!data || !mount) return;
+    const K = window.CLASS_OF_CARD;
+    if (!data || !mount || !K) return;
+    const { esc, deptsOf, DEPT_ORDER } = K;
+    const PLACEHOLDER = 'class-of-a/portrait-placeholder.svg';
+    // one member's photo per department, from the live site's staff photos
+    const photo = file => 'https://www.brandnewschool.com/_next/image?url=' +
+      encodeURIComponent('https://cms.brandnewschool.com/assets/staff/class-of/' + file) + '&w=1200&q=75';
+    const DEPT_IMAGES = {
+      'Leadership': photo('bns_garrett_braren-1_site.jpg'),
+      'Creative & Design': photo('bns_jelly_wei-2_site.jpg'),
+      'Motion & Content': photo('bns_hei_kuok_finals_3.jpg'),
+      'Creative Tech': photo('bns_shayla_lee_1-site.png'),
+      'Project Management': photo('bns_tiffany_tse_2.jpg'),
+      'Marketing & Partnerships': photo('bns_gracie_gutierrez_2.jpg'),
+      'Operations': photo('bns_amanda_collazo-3_site.jpg'),
+    };
 
-    const PORTRAIT = 'class-of/portrait-placeholder.svg';
-    const EASE = 'cubic-bezier(.25,1,.5,1)';
-    const DUR = 400;
-    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // official departments, in BNS order
-    const DEPT_ORDER = ['Leadership', 'Brand & Strategy', 'Creative & Design', 'Motion & Content', 'Creative Tech',
-      'Project Management', 'Marketing & Partnerships', 'Operations'];
-    const STUDIO_ORDER = ['Los Angeles', 'New York', 'London'];
-    // no separate "Remote" group: remote people sit with the New York studio
-    const studioOf = p => (!p.studio || p.studio === 'Remote' ? 'New York' : p.studio);
-    const SORTS = [
-      { key: 'alpha', label: 'Alphabetical' },
-      { key: 'dept', label: 'Department' },
-      { key: 'studio', label: 'Studio' },
-      { key: 'leadership', label: 'Leadership' },
-    ];
+    // people sorted by name, grouped into the official departments; someone in two is in both
+    const people = [...data.people].filter(p => p.name && p.role).sort((a, b) => a.name.localeCompare(b.name));
+    const byDept = new Map();
+    people.forEach(p => deptsOf(p).forEach(d => {
+      if (!byDept.has(d)) byDept.set(d, []);
+      byDept.get(d).push(p);
+    }));
+    const depts = [...byDept.keys()]
+      .sort((a, b) => (DEPT_ORDER.indexOf(a) + 1 || 99) - (DEPT_ORDER.indexOf(b) + 1 || 99))
+      .map(title => ({ title, people: byDept.get(title) }));
 
-    // Bios, "Additional information" links and order from the Leadership section on this page
-    const leaderBios = new Map();
-    const leaderLinks = new Map();
-    const leaderOrder = [];
-    document.querySelectorAll('.about_leadership_card__3IgOu').forEach(card => {
-      const name = card.querySelector('.about_leadership_nameAndRole__8Y_Hs > div')?.textContent.trim();
-      if (!name) return;
-      leaderOrder.push(name);
-      leaderBios.set(name, [...card.querySelectorAll('.about_leadership_text__3dunq p')].map(p => p.textContent.trim()).filter(Boolean));
-      leaderLinks.set(name, [...card.querySelectorAll('.about_leadership_additionalInfo__h7oaE a')]
-        .map(a => ({ label: a.textContent.trim(), href: a.getAttribute('href') || '#' }))
-        .filter(l => l.label));
-    });
-    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    // Same arrow as the live site's arrow links
-    const ARROW = '<svg viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M24.1404 13H.975471M12.4056 1.29786 24.075 12.9672 12.4056 24.6366" stroke="currentColor" stroke-width="2"/></svg>';
+    // mosaic height as a share of its width, tablet and up (phones use bento())
+    const shapeFor = w => (w < 1024 ? .5 : .32);
+    const narrow = () => document.documentElement.clientWidth < 768;
 
-    // everyone, executives included (the Leadership section is hidden while B is shown)
-    const people = [...data.people]
-      .filter(p => p.name && p.role)
-      .sort((a, b) => a.name.localeCompare(b.name));
-    // executives have no department of their own
-    const deptsOf = p => (p.departments && p.departments.length ? p.departments : ['Leadership']);
-    let uid = 0; // a person can be listed twice (two departments), so card ids get a counter
-
-    // ---------- markup ----------
-    mount.classList.add('cob', 'container', 'spacer-xl');
+    mount.classList.add('coc', 'cod', 'cob', 'container', 'spacer-xl');
     mount.innerHTML = `
-      <div class="section_head_root__HtR3K cob__head">
+      <div class="section_head_root__HtR3K coc__head">
         <div class="section_head_line__TwGZz"></div>
-        <div class="cob__head-row">
-          <h2 class="section_head_title__TyGM4 cob__title">${data.headline}</h2>
-          <div class="cob__sortbar">
-          <p class="cob__sorts-label">Filters</p>
-          <div class="cob__sorts" role="tablist" aria-label="Filters">
-            ${SORTS.map(s => `<button type="button" role="tab" class="cob__sort typo-p3" data-sort="${s.key}">${s.label}</button>`).join('')}
-          </div>
-          </div>
-        </div>
+        <h2 class="section_head_title__TyGM4 coc__title">${esc(data.headline)}</h2>
       </div>
-      <div class="cob__list default-grid" role="tabpanel"></div>`;
-    const list = mount.querySelector('.cob__list');
-    const sortButtons = [...mount.querySelectorAll('.cob__sort')];
+      <ul class="cod__mosaic">
+        ${depts.map((d, i) => `
+          <li class="cod__cell">
+            <button type="button" class="coc__card cod__tile" data-dept="${i}" aria-pressed="false">
+              <span class="coc__card-img"><img alt="" loading="lazy" src="${esc(DEPT_IMAGES[d.title] || PLACEHOLDER)}" onerror="this.onerror=null;this.src='${PLACEHOLDER}'"></span>
+              <span class="coc__card-text">
+                <span class="coc__count">${d.people.length}</span>
+                <span class="coc__dept">${esc(d.title)}</span>
+              </span>
+            </button>
+          </li>`).join('')}
+      </ul>
+      <div class="cob__list cod__list default-grid" aria-live="polite"></div>`;
 
-    let sort = 'alpha';
-    let openItem = null;
+    const mosaic = mount.querySelector('.cod__mosaic');
+    const list = mount.querySelector('.cod__list');
+    const cells = [...mosaic.querySelectorAll('.cod__cell')];
+    const tiles = cells.map(c => c.querySelector('.cod__tile'));
+    // count size follows head-count: √ so its visual weight tracks the tile's area
+    const biggest = Math.max(...depts.map(d => d.people.length));
+    let sel = -1;    // the selected department
 
-    sortButtons.forEach(b => b.addEventListener('click', () => setSort(b.dataset.sort)));
-    mount.querySelector('.cob__sorts').addEventListener('keydown', e => {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      const i = sortButtons.indexOf(document.activeElement);
-      if (i < 0) return;
-      const next = sortButtons[(i + (e.key === 'ArrowRight' ? 1 : sortButtons.length - 1)) % sortButtons.length];
-      next.focus();
-      setSort(next.dataset.sort);
-    });
+    // Tile orders to try. Areas always stay proportional to head-count (with the floor); only the
+    // packing order changes. Biggest-first, then fixed shuffles (seeded, so the same screen width
+    // always gives the same mosaic).
+    const MIN_SIZE = 7;
+    const area = i => Math.max(depts[i].people.length, MIN_SIZE);
+    const biggestFirst = depts.map((d, i) => i).sort((a, b) => area(b) - area(a) || a - b);
+    const orders = [biggestFirst];
+    let seed = 7;
+    const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    for (let n = 0; n < 80; n++) {
+      const o = [...biggestFirst];
+      for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; }
+      orders.push(o);
+    }
 
-    function groupsFor(key) {
-      // fn returns one group key, or several (the person is listed in each)
-      const by = (fn, order) => {
-        const map = new Map();
-        people.forEach(p => [].concat(fn(p)).forEach(k => { if (!map.has(k)) map.set(k, []); map.get(k).push(p); }));
-        const keys = [...map.keys()];
-        if (order) keys.sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
-        return keys.map(k => ({ title: k, people: map.get(k) }));
+    const measure = document.createElement('canvas').getContext('2d');
+    const LABEL_LEADING = 1.2;   // .cod__tile .coc__dept line-height in class-of-b.css
+    let needs = [], tileFit = null, maxCount = 160, gap = 0, inset = 16, labelPx = 20;
+
+    // what each tile has to hold, at the current breakpoint's sizes
+    function measureNeeds() {
+      gap = parseFloat(getComputedStyle(mosaic).columnGap) || 0;
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const css = getComputedStyle(mount);
+      inset = parseFloat(css.getPropertyValue('--cod-inset')) * rem || 16;
+      maxCount = parseFloat(css.getPropertyValue('--cod-count-max')) * rem || 160;
+      labelPx = parseFloat(css.getPropertyValue('--cod-label')) * rem || 20;
+      const labelStyle = getComputedStyle(cells[0].querySelector('.coc__dept'));
+      const labelLH = labelPx * LABEL_LEADING;
+      measure.font = `${labelStyle.fontWeight} ${labelPx}px ${labelStyle.fontFamily}`;
+      needs = depts.map(d => ({
+        word: Math.max(...d.title.split(/\s+/).map(w => measure.measureText(w).width)), // longest word
+        line: measure.measureText(d.title).width,                                       // whole name on one line
+        share: Math.sqrt(d.people.length / biggest),
+        digits: String(d.people.length).length,
+      }));
+      // For a w × h tile: how short it falls of fitting its label (0 = fits), and the biggest
+      // shared count scale it allows once the label and padding are taken out.
+      tileFit = (i, w, h) => {
+        const n = needs[i], inner = w - 2 * inset;
+        const lines = Math.max(1, Math.ceil(n.line / Math.max(1, inner)));
+        const roomH = h - 2 * inset - lines * labelLH - 8;
+        return {
+          short: Math.max(0, n.word - inner) + Math.max(0, labelLH * 2 - roomH),
+          scale: Math.min(roomH / .9, inner / (.62 * n.digits)) / n.share,
+        };
       };
-      if (key === 'alpha') return by(p => p.name[0].toUpperCase());
-      if (key === 'dept') return by(deptsOf, DEPT_ORDER);
-      if (key === 'studio') return by(studioOf, STUDIO_ORDER);
-      const leaders = people.filter(p => p.leadership)
-        .sort((a, b) => (leaderOrder.indexOf(a.name) + 1 || 99) - (leaderOrder.indexOf(b.name) + 1 || 99));
-      return [{ title: 'Leadership', people: leaders }];
     }
 
-    // Leadership reads as one long column; the others split in two
-    function columnsFor(key, groups) {
-      // Studio: first two studios side by side (Los Angeles | New York), any others continue on the left
-      if (key === 'studio' && groups.length > 1) {
-        return [groups.filter((_, i) => i !== 1), [groups[1]]];
-      }
-      const twoCols = key === 'alpha' || key === 'dept';
-      if (!twoCols) return [groups];
-      const sizes = groups.map(g => g.people.length + 2); // title + names + gap
-      const total = sizes.reduce((a, b) => a + b, 0);
-      let best = 1, bestDiff = Infinity, run = 0;
-      for (let i = 0; i < groups.length - 1; i++) {
-        run += sizes[i];
-        const diff = Math.max(run, total - run);
-        if (diff < bestDiff) { bestDiff = diff; best = i + 1; }
-      }
-      return [groups.slice(0, best), groups.slice(best)];
-    }
-
-    function setSort(key, first) {
-      sort = key;
-      sortButtons.forEach(b => {
-        const on = b.dataset.sort === key;
-        b.classList.toggle('is-active', on);
-        b.setAttribute('aria-selected', on);
-        b.tabIndex = on ? 0 : -1;
+    // Pack every department into a W × H box. Lay out in a box one gap larger, then shrink each
+    // tile by the gap: equal gutters, flush outer edges. Pick the order where every label fits (or
+    // comes closest); among those, the one where the counts overall get closest to their ideal
+    // sizes (√share × --cod-count-max), scored as a sum of logs so every cramped tile counts.
+    function pack(W, H) {
+      let best = null, bestShort = Infinity, bestRatio = -Infinity, order = null;
+      orders.forEach(o => {
+        const rects = squarify(o.map(area), W + gap, H + gap);
+        let short = 0, ratio = 0;
+        rects.forEach((r, k) => {
+          const f = tileFit(o[k], r.w - gap, r.h - gap);
+          short += f.short;
+          ratio += Math.log(Math.max(.01, Math.min(1, f.scale / maxCount)));
+        });
+        if (short < bestShort - .5 || (Math.abs(short - bestShort) <= .5 && ratio > bestRatio)) {
+          bestShort = short; bestRatio = ratio; best = rects; order = o;
+        }
       });
-      openItem = null;
-      const groups = groupsFor(key);
-      const cols = columnsFor(key, groups);
+      return best.map((r, k) => ({ i: order[k], x: r.x, y: r.y, w: Math.max(0, r.w - gap), h: Math.max(0, r.h - gap) }));
+    }
+
+    // Phones: a two-column grid instead of the treemap (a treemap this narrow makes slivers).
+    // Every department is a short half-width tile; an odd one out spans the row.
+    function bento(W) {
+      const colW = (W - gap) / 2;
+      const rowH = Math.round(2 * inset + 2 * labelPx * LABEL_LEADING + 6); // a two-line label beside its count
+      const out = [];
+      let y = 0;
+      for (let k = 0; k < biggestFirst.length; k += 2) {
+        const pair = biggestFirst.slice(k, k + 2);
+        if (pair.length === 1) out.push({ i: pair[0], x: 0, y, w: W, h: rowH });
+        else pair.forEach((i, n) => out.push({ i, x: Math.round(n * (colW + gap)), y, w: Math.floor(colW), h: rowH }));
+        y += rowH + gap;
+      }
+      return { rects: out, bottom: y - gap };
+    }
+
+    // each count: its ideal size, or as big as the tile allows
+    const countFor = (i, w, h) => Math.max(0, Math.floor(Math.min(needs[i].share * maxCount, tileFit(i, w, h).scale * needs[i].share)));
+
+    // Label size for a w × h tile, as a share of --cod-label: the longest word fits the width and
+    // every line fits the height, so no label is ever cut off (never below 55%).
+    function labelScale(i, w, h) {
+      const n = needs[i], inner = Math.max(1, w - 2 * inset), room = Math.max(1, h - 2 * inset);
+      let s = Math.min(1, inner / n.word);
+      const lines = Math.max(1, Math.ceil((n.line * s) / inner));
+      s = Math.min(s, room / (lines * labelPx * LABEL_LEADING));
+      return Math.max(.55, s);
+    }
+
+    // Place the tiles and size their text, worked out from each tile's final size (tiles animate
+    // there). Every tile gets the same label size (the one the tightest tile needs). Chips (phones):
+    // count and label on one line, same size; otherwise the count sits above the label.
+    function place(rects, chip) {
+      const s = Math.min(...rects.map(r => labelScale(r.i, r.w, r.h)));
+      rects.forEach(r => {
+        const cell = cells[r.i];
+        Object.assign(cell.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
+        const count = chip ? Math.round(labelPx * s) : Math.max(Math.round(labelPx * s * 1.4), countFor(r.i, r.w, r.h));
+        cell.classList.toggle('is-compact', chip);
+        cell.style.setProperty('--cod-label-scale', s.toFixed(3));
+        cell.style.setProperty('--cod-count', `${count}px`);
+      });
+    }
+
+    function layout() {
+      const W = mosaic.clientWidth;
+      if (!W) return;
+      measureNeeds();
+      if (narrow()) {
+        const g = bento(W);
+        place(g.rects, true);
+        mosaic.style.height = `${g.bottom}px`;
+      } else {
+        const H = Math.round(W * shapeFor(document.documentElement.clientWidth));
+        place(pack(W, H), false);
+        mosaic.style.height = `${H}px`;
+      }
+      cells.forEach((c, i) => {
+        c.classList.toggle('is-selected', i === sel);
+        c.classList.toggle('is-dim', sel >= 0 && i !== sel);
+      });
+    }
+
+    // squarified treemap (Bruls, Huizing & van Wijk): rows of tiles whose aspect ratios stay close to 1
+    function squarify(values, w, h) {
+      const total = values.reduce((a, b) => a + b, 0);
+      const areas = values.map(v => (v / total) * w * h);
+      const out = [];
+      let x = 0, y = 0, row = [];
+      const worst = (r, side) => {
+        const s = r.reduce((a, b) => a + b, 0);
+        return Math.max(...r.map(a => Math.max((side * side * a) / (s * s), (s * s) / (side * side * a))));
+      };
+      const flush = () => {
+        const s = row.reduce((a, b) => a + b, 0);
+        if (w >= h) { // column on the left
+          const cw = s / h;
+          let yy = y;
+          row.forEach(a => { out.push({ x, y: yy, w: cw, h: a / cw }); yy += a / cw; });
+          x += cw; w -= cw;
+        } else {      // row along the top
+          const rh = s / w;
+          let xx = x;
+          row.forEach(a => { out.push({ x: xx, y, w: a / rh, h: rh }); xx += a / rh; });
+          y += rh; h -= rh;
+        }
+        row = [];
+      };
+      areas.forEach(a => {
+        const side = Math.min(w, h);
+        if (row.length && worst([...row, a], side) > worst(row, side)) flush();
+        row.push(a);
+      });
+      if (row.length) flush();
+      return out;
+    }
+
+    /* ---------- the roster below: all departments, or the selected one ---------- */
+    const roster = K.roster();
+
+    function select(i) {
+      sel = i;
+      tiles.forEach((t, k) => t.setAttribute('aria-pressed', String(k === i)));
+      layout();
+      renderList(true);
+    }
+
+    // two columns: all departments balanced (as in A's Department sort), or one department split in half
+    function renderList(anim) {
+      roster.reset();
+      let cols;
+      if (sel < 0) {
+        const sizes = depts.map(d => d.people.length + 2);
+        const total = sizes.reduce((a, b) => a + b, 0);
+        let cut = 1, bestDiff = Infinity, run = 0;
+        for (let i = 0; i < depts.length - 1; i++) {
+          run += sizes[i];
+          const diff = Math.max(run, total - run);
+          if (diff < bestDiff) { bestDiff = diff; cut = i + 1; }
+        }
+        cols = [depts.slice(0, cut), depts.slice(cut)];
+      } else {
+        const d = depts[sel], half = Math.ceil(d.people.length / 2);
+        cols = [[{ title: d.title, people: d.people.slice(0, half) }], [{ title: d.title, people: d.people.slice(half), hideTitle: true }]];
+      }
       list.innerHTML = '';
-      cols.forEach(colGroups => {
+      cols.forEach(gs => {
         const col = document.createElement('div');
-        col.className = `cob__col ${cols.length === 1 ? 'cob__col--single' : ''}`;
-        colGroups.forEach(g => col.append(renderGroup(g)));
+        col.className = 'cob__col';
+        gs.forEach(g => {
+          if (!g.people.length) return;
+          const el = document.createElement('div');
+          el.className = 'cob__group';
+          el.innerHTML = `<h3 class="cob__group-title typo-p2" ${g.hideTitle ? 'aria-hidden="true" style="visibility:hidden"' : ''}>${esc(g.title)}</h3><ul class="cob__people"></ul>`;
+          const ul = el.querySelector('ul');
+          g.people.forEach(p => ul.append(roster.renderPerson(p)));
+          col.append(el);
+        });
         list.append(col);
       });
-      if (!first && !reduceMotion) list.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: 'ease-out' });
+      if (anim && !K.reduceMotion()) list.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: 'ease-out' });
     }
 
-    function renderGroup(g) {
-      const el = document.createElement('div');
-      el.className = 'cob__group';
-      // group label: same size and weight as the names, told apart by colour (as on /contact)
-      el.innerHTML = `<h3 class="cob__group-title typo-p2">${g.title}</h3><ul class="cob__people"></ul>`;
-      const ul = el.querySelector('ul');
-      g.people.forEach(p => ul.append(renderPerson(p)));
-      return el;
-    }
+    // a tile click selects its department; clicking the selected one again (or Esc) clears it
+    mosaic.addEventListener('click', e => {
+      const t = e.target.closest('[data-dept]');
+      if (!t) return;
+      const i = Number(t.dataset.dept);
+      select(sel === i ? -1 : i);
+    });
+    mosaic.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && sel >= 0) { e.preventDefault(); select(-1); }
+    });
 
-    function renderPerson(p) {
-      const li = document.createElement('li');
-      li.className = 'cob__person';
-      const id = `cob-${p.name.toLowerCase().replace(/[^a-z]+/g, '-')}-${++uid}`;
-      const bio = leaderBios.get(p.name);
-      // links: optional `links: [{label, href}]` in people.js, else the person's Leadership card links
-      const links = p.links || leaderLinks.get(p.name) || [];
-      li.innerHTML = `
-        <button type="button" class="cob__line typo-p2" aria-expanded="false" aria-controls="${id}"><span class="cob__line-name">${esc(p.name)}</span><span class="cob__line-sep">, </span><span class="cob__line-role">${esc(p.role)}</span></button>
-        <div class="cob__card" id="${id}" role="region" aria-label="${esc(p.name)}">
-          <button type="button" class="cob__close" aria-label="Close ${esc(p.name)}">
-            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 2l28 28M30 2L2 30" stroke="currentColor" stroke-width="2" fill="none"/></svg>
-          </button>
-          <div class="cob__card-body">
-            <div class="cob__side">
-              <div class="cob__portrait"><img alt="" src="${PORTRAIT}" style="object-position:${esc(p.focus || '50% 50%')}"></div>
-              <div class="cob__details">
-                <p class="cob__card-head">
-                  <span class="cob__card-name">${esc(p.name)}</span>
-                  <span class="cob__card-role">${esc(p.role)}</span>
-                </p>
-                <dl class="cob__meta">
-                  <div><dt>Department</dt><dd>${esc(deptsOf(p).join(', '))}</dd></div>
-                  <div><dt>Location</dt><dd>${esc(studioOf(p))}</dd></div>
-                </dl>
-                ${links.length ? `
-                <div class="cob__links">
-                  <p class="cob__links-title">Additional information</p>
-                  <ul>${links.map(l => `<li><a class="cob__link" href="${esc(l.href)}">${esc(l.label)}${ARROW}</a></li>`).join('')}</ul>
-                </div>` : ''}
-              </div>
-            </div>
-            <div class="cob__bio">
-              ${bio && bio.length
-                ? bio.map(t => `<p>${t}</p>`).join('')
-                : `<p class="cob__bio-placeholder">Bio to come. Placeholder copy for the prototype.</p>`}
-            </div>
-          </div>
-        </div>`;
-      li.querySelector('.cob__line').addEventListener('click', () => toggle(li));
-      li.querySelector('.cob__close').addEventListener('click', () => close(li, true));
-      li.addEventListener('keydown', e => { if (e.key === 'Escape' && li === openItem) close(li, true); });
-      return li;
-    }
-
-    // ---------- open / close ----------
-    function toggle(li) {
-      if (li === openItem) return close(li, true);
-      // a card closing above this one, in the same column, pulls it up by however much it shrinks
-      let shift = 0;
-      if (openItem) {
-        const prev = openItem;
-        const shrink = close(prev);
-        const above = prev.compareDocumentPosition(li) & Node.DOCUMENT_POSITION_FOLLOWING;
-        if (above && prev.closest('.cob__col') === li.closest('.cob__col')) shift = shrink;
-      }
-      open(li, shift);
-    }
-
-    function animateHeight(li, from, to, done) {
-      li.getAnimations().forEach(a => a.cancel());
-      if (reduceMotion) { done?.(); return; }
-      const a = li.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: DUR, easing: EASE });
-      a.onfinish = () => done?.();
-    }
-
-    function open(li, shift = 0) {
-      const from = li.offsetHeight;
-      li.classList.add('is-open');
-      li.querySelector('.cob__line').setAttribute('aria-expanded', 'true');
-      const card = li.querySelector('.cob__card');
-      const to = li.offsetHeight;
-      openItem = li;
-      // card grows; image fades in, details rise in under it, bio fades in (CSS, on .is-revealed)
-      requestAnimationFrame(() => card.classList.add('is-revealed'));
-      animateHeight(li, from, to);
-      // keep the card in view: work out where its top will be once a card closing above it has
-      // finished shrinking (`shift`, from toggle), then scroll so it sits below the nav
-      const cardRect = card.getBoundingClientRect();
-      const top = cardRect.top - shift;
-      const h = to - (cardRect.top - li.getBoundingClientRect().top); // card + its bottom margin
-      if (top + h > innerHeight - 24 || top < 80) {
-        const target = scrollY + top - Math.max(120, (innerHeight - h) / 2);
-        scrollTo({ top: Math.max(0, target), behavior: reduceMotion ? 'auto' : 'smooth' });
-      }
-    }
-
-    function close(li, refocus) {
-      const card = li.querySelector('.cob__card');
-      const line = li.querySelector('.cob__line');
-      const from = li.offsetHeight;
-      card.classList.remove('is-revealed');
-      li.classList.remove('is-open');
-      const to = li.offsetHeight;
-      li.classList.add('is-closing');
-      line.setAttribute('aria-expanded', 'false');
-      if (openItem === li) openItem = null;
-      animateHeight(li, from, to, () => {
-        li.classList.remove('is-closing');
-        if (refocus) line.focus({ preventScroll: true });
-      });
-      return from - to; // how much it shrinks
-    }
-
-    setSort('alpha', true);
+    renderList(false);
+    layout();
+    const ro = new ResizeObserver(() => {
+      if (!mosaic.isConnected) return ro.disconnect(); // version switched away
+      layout();
+    });
+    ro.observe(mosaic);
   },
 };

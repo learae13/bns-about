@@ -25,23 +25,33 @@ Type: Neue Haas Grotesk Display Pro loads from the copy installed on this Mac
     assets/img            grey placeholders, one per original image, same size
     assets/fonts          drop licensed Neue Haas files here (see README)
 
-## Versions A/B/C (config panel)
-A config panel in the top-right corner (bottom-right on phones; collapsible) switches the
-Class Of section between versions, and for B toggles the sort controls between underlined
+## Versions A/B (config panel)
+A config panel in the bottom-left corner (collapsible; opens upward) switches the
+Class Of section between two versions, and for A toggles the sort controls between underlined
 text labels and pill tags (Brand News filter style). Choices are kept in the URL, so
-`?v=b&labels=pills` links straight to that setup.
-Default (no link, nothing saved): B with pills — DEFAULT_VERSION / DEFAULT_LABELS in js/version-switcher.js.
+`?v=a&labels=pills` links straight to that setup. Without `?v=` the page always opens on A
+(with pills) — DEFAULT_VERSION / DEFAULT_LABELS in js/version-switcher.js.
+The panel letters differ from the folder letters (keys inside the code and CSS stay b / c):
 
-    class-of/      A: current live design (hover portraits)
-    class-of-b/    B: sortable roster (Alphabetical / Department / Studio / Leadership);
+    class-of/      not offered: the current live design (hover portraits). Its people.js
+                      is the roster data both versions read.
+    class-of-b/    A: sortable roster (Alphabetical / Department / Studio / Leadership);
                       clicking a name opens a profile card with the Leadership card motion.
-                      Replaces the page's Leadership section (hidden while B is shown);
-                      executives are grouped as "Leadership", Remote people under New York
-    class-of-c/    C: department mosaic. One picture tile per department, each tile's area
-                      proportional to the department's head-count (treemap). Clicking one opens
-                      a full-screen sheet of that department's people as masked portraits;
-                      ← → step through departments. Tile pictures: DEPT_IMAGES in class-of-c.js.
-                      (Formerly D; the old C card grid was removed. ?v=d links open C.)
+                      Replaces the page's Leadership section (hidden while A is shown);
+                      everyone in that section is listed under "Leadership", Remote people
+                      under New York
+    class-of-c/    B: department mosaic. One picture tile per official department (as A),
+                      each tile's area following the department's head-count (treemap, with a
+                      minimum so small departments stay readable). A tile click filters A's
+                      roster below the mosaic; names open A's card in place; click the
+                      tile again (or Esc) for everyone.
+                      Earlier layouts, links only (no config button):
+                        ?layout=expand  the tile grows inside the mosaic and lists its
+                                        people; a name opens A's card in that panel
+                        ?layout=sheet   full-screen sheet of masked portraits
+                      A's card code is shared: window.CLASS_OF_CARD in class-of-b.js.
+                      Tile pictures: DEPT_IMAGES in class-of-c.js.
+                      (Formerly C, and D before that: ?v=c and ?v=d links open it.)
     js/version-switcher.js, css/version-switcher.css   the config panel
 
 ## Notes

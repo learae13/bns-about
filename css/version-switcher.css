@@ -1,8 +1,10 @@
 /* Prototype tool: config panel. Deliberately styled apart from the site so it reads as an overlay. */
 .cfg {
   position: fixed;
-  top: 11.2rem;                 /* just below the nav, clear of the backpack icon */
-  right: 2.4rem;
+  left: 16px;                   /* pinned bottom-left; opens upward, the header stays put */
+  bottom: 16px;
+  display: flex;
+  flex-direction: column-reverse;
   z-index: 2147483000;
   width: 260px;
   border-radius: 14px;
@@ -33,27 +35,39 @@
   font-size: 10px;
   letter-spacing: .1em;
 }
-.cfg .cfg__toggle { cursor: grab !important; touch-action: none; user-select: none; -webkit-user-select: none; }
-.cfg.is-dragging, .cfg.is-dragging .cfg__toggle { cursor: grabbing !important; }
-.cfg.is-dragging { box-shadow: 0 12px 36px rgba(0, 0, 0, .35); }
 .cfg__title { opacity: .7; margin-right: auto; }
-/* six-dot grip: says the header can be dragged */
-.cfg__grip {
-  width: 6px; height: 10px; margin-right: 8px; opacity: .5;
-  background: radial-gradient(circle, currentColor 1px, transparent 1.3px) 0 0 / 3px 3.33px;
-}
 .cfg__toggle svg { width: 12px; height: 12px; transition: transform .2s ease; }
 .cfg.is-collapsed { width: auto; }
 .cfg.is-collapsed .cfg__toggle { gap: 10px; }
-.cfg.is-collapsed .cfg__toggle svg { transform: rotate(-90deg); }
+.cfg.is-collapsed .cfg__toggle svg { transform: rotate(180deg); }  /* points up: opens upward */
 .cfg.is-collapsed .cfg__body { display: none; }
 .cfg__toggle:focus-visible { outline: 2px solid #fff; outline-offset: -4px; border-radius: 10px; }
 
-.cfg__body { padding: 0 14px 14px; display: grid; gap: 14px; }
+.cfg { --cfg-line: 2px solid rgba(255, 255, 255, .18); }   /* every divider in the panel */
+.cfg__body { padding: 16px 14px; display: grid; gap: 16px; }
+/* the same line above the Config header, inset like the one between sections */
+.cfg__body::after { content: ''; margin-bottom: -16px; border-top: var(--cfg-line); }
 .cfg__row { display: grid; gap: 6px; }
-.cfg__row[hidden] { display: none; }
+.cfg__row[hidden], .cfg__group[hidden] { display: none; }
 .cfg__label { opacity: .6; text-transform: uppercase; font-size: 10px; letter-spacing: .1em; }
-.cfg__name { opacity: .85; font-size: 11px; }
+.cfg__name { opacity: .6; font-size: 11px; }
+
+/* top-level settings: titles in sentence case, full white and larger, so they read above the
+   small uppercase labels of the options under them */
+.cfg__section { gap: 8px; }
+.cfg__section > .cfg__label { opacity: 1; font-size: 13px; font-weight: 600; text-transform: none; letter-spacing: 0; }
+.cfg__section ~ .cfg__section {   /* ~: A's options can sit between two sections */
+  padding-top: 16px; border-top: var(--cfg-line); }
+/* the chosen version's own options: indented under the version switch */
+.cfg__group {
+  display: grid;
+  gap: 12px;
+  margin-top: -4px;
+  padding: 2px 0 2px 12px;
+  border-left: var(--cfg-line);
+}
+.cfg__group .cfg__seg { background: rgba(255, 255, 255, .06); }
+.cfg__group .cfg__btn { height: 22px; font-size: 11px; }
 
 .cfg__seg { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(255, 255, 255, .08); }
 .cfg__btn {
@@ -71,7 +85,7 @@
 .cfg__btn:disabled { opacity: .3; cursor: not-allowed !important; }
 .cfg__btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
-.cfg__check { display: flex; align-items: center; gap: 8px; margin-top: -4px; }
+.cfg__check { display: flex; align-items: center; gap: 8px; margin-top: -2px; font-size: 11px; }
 .cfg__check[hidden] { display: none; }
 .cfg__check input {
   -webkit-appearance: none; appearance: none;
@@ -98,6 +112,4 @@
 .cfg__range::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; cursor: grab; }
 .cfg__range:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 4px; }
 
-@media (max-width: 600px) {
-  .cfg { top: auto; bottom: 16px; right: 16px; width: 220px; }
-}
+@media (max-width: 600px) { .cfg { width: 220px; } }

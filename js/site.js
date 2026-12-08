@@ -58,7 +58,7 @@
       });
 
       // how far the portrait slides down (hover peek + open card): just past this card's
-      // name and role, plus the card's inner padding (same 30px gap as Class Of B's cards).
+      // name and role, plus the card's inner padding (same 30px gap as Class Of A's cards).
       // The live site uses a fixed 14/16/22rem, which covers roles that wrap to a second line.
       cards.forEach(card => {
         const head = part(card, 'nameAndRole');
