@@ -68,7 +68,7 @@
     </button>
     <div class="cfg__body" id="cfg-body">
       <div class="cfg__row cfg__section" role="group" aria-labelledby="cfg-v">
-        <span class="cfg__label" id="cfg-v">Current Class version</span>
+        <span class="cfg__label" id="cfg-v">Class Of version</span>
         <div class="cfg__seg">
           ${KEYS.map(k => {
             const v = versions[k];

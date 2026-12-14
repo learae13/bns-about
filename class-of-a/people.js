@@ -4,7 +4,7 @@
 //   leadership  — true for people in the page's Leadership section (also listed under Leadership).
 //   departments — official department(s). Two entries = the person appears under both.
 window.CLASS_OF = {
-  "headline": "Current Class",
+  "headline": "Class of 2027",
   "people": [
     {
       "name": "Alexis Jo",

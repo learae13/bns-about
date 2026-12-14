@@ -309,7 +309,7 @@ html[data-cob-labels="pills"] .cob__sort {
   transition: background-color .3s, color .3s;
 }
 html[data-cob-labels="pills"] .cob__sort:hover { background: rgba(99, 3, 49, .1); }
-html[data-cob-labels="pills"] .cob__sort.is-active { background: var(--color-merlot); color: var(--color-white); }
+html[data-cob-labels="pills"] .cob__sort.is-active { background: var(--color-merlot); color: var(--color-orange); }
 html[data-cob-labels="pills"] .cob__sort:focus-visible { outline-color: var(--color-merlot); outline-offset: 3px; }
 @media (min-width: 1024px) { html[data-cob-labels="pills"] .cob__sort { height: 4.8rem; } }
 @media (min-width: 1920px) { html[data-cob-labels="pills"] .cob__sort { height: 5.6rem; padding: 0 3.2rem; border-radius: 4.8rem; } }
